@@ -6,65 +6,79 @@
 <div class="grid" style="grid-template-columns: 1fr 1.5fr;">
     <div class="card">
         <h3>Novo Orçamento</h3>
-        <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.5rem;">Preencha os dados e gere o documento formatado.</p>
-        
-        <form action="{{ url_for('rotas.gerar_orcamento') }}" method="post">
+        <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.5rem;">Preencha os dados e gere o documento. A pré-visualização ao lado mostra exatamente o conteúdo do .docx gerado.</p>
+
+        <form action="{{ url_for('rotas.orcamento') }}" method="post" id="orcamento-form">
+            {{ form.hidden_tag() }}
             <div class="form-group">
-                <label>Nome da Empresa</label>
-                {{ form.nome_empresa(placeholder="Ex: AgroTech Ltda") }}
+                <label for="nome_empresa">Nome da Empresa</label>
+                {{ form.nome_empresa(placeholder="Ex: AgroTech Ltda", id="nome_empresa") }}
+                {% for erro in form.nome_empresa.errors %}<p style="color: var(--danger); font-size: 0.8125rem;">{{ erro }}</p>{% endfor %}
             </div>
             <div class="form-group">
-                <label>Produto / Alimento</label>
-                {{ form.alimento(placeholder="Ex: Ração para Psitacídeos") }}
+                <label for="alimento">Produto / Alimento</label>
+                {{ form.alimento(placeholder="Ex: Ração para Aves", id="alimento") }}
+                {% for erro in form.alimento.errors %}<p style="color: var(--danger); font-size: 0.8125rem;">{{ erro }}</p>{% endfor %}
             </div>
-            <div class="form-group">
-                <label>Valor Unitário (R$)</label>
-                {{ form.valor_alimento(placeholder="0.00") }}
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="quantidade">Quantidade</label>
+                    {{ form.quantidade(id="quantidade", min="1", step="1") }}
+                    {% for erro in form.quantidade.errors %}<p style="color: var(--danger); font-size: 0.8125rem;">{{ erro }}</p>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label for="valor_alimento">Valor Unitário (R$)</label>
+                    {{ form.valor_alimento(placeholder="0.00", id="valor_alimento", min="0", step="0.01") }}
+                    {% for erro in form.valor_alimento.errors %}<p style="color: var(--danger); font-size: 0.8125rem;">{{ erro }}</p>{% endfor %}
+                </div>
             </div>
             <button type="submit">Gerar Documento (DOCX)</button>
         </form>
     </div>
 
     <div class="card">
-        <h3>Pré-visualização do Modelo</h3>
+        <h3>Pré-visualização (igual ao .docx)</h3>
         <div style="background: var(--bg-color); padding: 1.5rem; border-radius: 8px; font-size: 0.875rem; border: 1px dashed var(--border-color);">
-            <div style="text-align: center; border-bottom: 2px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1rem;">
-                <h4 style="color: var(--primary-color);">ORÇAMENTO</h4>
-                <p>Setor financeiro – IAT</p>
-            </div>
-            
-            <p><strong>1. IDENTIFICAÇÃO DA EMPRESA</strong></p>
-            <p style="margin-left: 1rem; color: var(--text-muted);">[Nome da Empresa Preenchido]</p>
-            
-            <p style="margin-top: 1rem;"><strong>2. DADOS DO MATERIAL/SERVIÇO</strong></p>
-            <table style="font-size: 0.75rem; margin-top: 0.5rem;">
+            <h4 id="prev-titulo" style="margin-bottom: 1rem;">Orçamento - </h4>
+            <table style="font-size: 0.8125rem;">
                 <thead>
                     <tr>
                         <th>Produto</th>
-                        <th>Und.</th>
-                        <th>Qtd.</th>
-                        <th>Valor Unit.</th>
+                        <th>Quantidade</th>
+                        <th>Valor unitário</th>
+                        <th>Total</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td style="color: var(--text-muted);">[Produto]</td>
-                        <td>UND</td>
-                        <td>1</td>
-                        <td style="color: var(--text-muted);">[R$ Valor]</td>
+                        <td id="prev-produto"></td>
+                        <td id="prev-quantidade">1</td>
+                        <td id="prev-valor">R$ 0.00</td>
+                        <td id="prev-total">R$ 0.00</td>
                     </tr>
                 </tbody>
             </table>
-            
-            <div style="margin-top: 1rem;">
-                <p><strong>Justificativa:</strong></p>
-                <p style="color: var(--text-muted); font-style: italic;">Produtos base da pirâmide alimentar de diversos animais...</p>
-            </div>
-        </div>
-        
-        <div style="margin-top: 1.5rem; padding: 1rem; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; color: #9a3412; font-size: 0.8125rem;">
-            <strong>Dica:</strong> O documento gerado será compatível com Microsoft Word e Google Docs para edições finais.
+            <p id="prev-total-geral" style="margin-top: 1rem;">Total do orçamento: R$ 0.00</p>
         </div>
     </div>
 </div>
+
+<script>
+    const campos = ['nome_empresa', 'alimento', 'quantidade', 'valor_alimento'];
+    function atualizarPrevisualizacao() {
+        const empresa = document.getElementById('nome_empresa').value.trim();
+        const produto = document.getElementById('alimento').value.trim();
+        const quantidade = parseInt(document.getElementById('quantidade').value, 10) || 0;
+        const valor = parseFloat(document.getElementById('valor_alimento').value) || 0;
+        const total = quantidade * valor;
+        document.getElementById('prev-titulo').textContent = 'Orçamento - ' + empresa;
+        document.getElementById('prev-produto').textContent = produto;
+        document.getElementById('prev-quantidade').textContent = quantidade;
+        document.getElementById('prev-valor').textContent = 'R$ ' + valor.toFixed(2);
+        document.getElementById('prev-total').textContent = 'R$ ' + total.toFixed(2);
+        document.getElementById('prev-total-geral').textContent = 'Total do orçamento: R$ ' + total.toFixed(2);
+    }
+    campos.forEach(id => document.getElementById(id).addEventListener('input', atualizarPrevisualizacao));
+    atualizarPrevisualizacao();
+</script>
 {% endblock %}

@@ -11,7 +11,7 @@
         
         <div class="form-group">
             <label>Nome</label>
-            <input type="text" name="nome" value="{{ alimento.nome }}" required>
+            <input type="text" name="nome" value="{{ alimento.nome }}" required maxlength="50">
         </div>
         
         <div class="form-row">
@@ -21,18 +21,18 @@
             </div>
             <div class="form-group">
                 <label>Tipo de Animal</label>
-                <input type="text" name="tipo_animal" value="{{ alimento.tipo_animal }}" required>
+                <input type="text" name="tipo_animal" value="{{ alimento.tipo_animal }}" required maxlength="20">
             </div>
         </div>
         
         <div class="form-group">
-            <label>Reserva (opcional)</label>
-            <input type="number" name="reserva" value="{{ alimento.reserva or '' }}" min="0">
+            <label>Reserva / estoque mínimo (opcional; vazio = padrão 10)</label>
+            <input type="number" name="reserva" value="{{ alimento.reserva if alimento.reserva is not none else '' }}" min="0">
         </div>
         
         <div style="display: flex; gap: 1rem; margin-top: 1rem;">
             <button type="submit">Salvar Alterações</button>
-            <a href="{{ url_for('rotas.index') }}"><button type="button" class="secondary">Cancelar</button></a>
+            <a href="{{ url_for('rotas.index') }}" class="btn-edit">Cancelar</a>
         </div>
     </form>
 </div>

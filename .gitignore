@@ -1,23 +1,23 @@
-# Ambientes virtuais (NUNCA COMMITAR)
+# Ambientes virtuais
 venv/
-.env/
+.venv/
 env/
 ENV/
 
-# Arquivos de cache do Python
+# Cache do Python / testes
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
+.pytest_cache/
 
-# Banco de dados local SQLAlchemy
+# Base de dados local e chave gerada (instance/ é criada no arranque)
 instance/
 *.sqlite
 *.sqlite3
 *.db
-data/*.db
 
-# Arquivos do OS
+# Sistema operativo
 .DS_Store
 .AppleDouble
 .LSOverride
@@ -28,6 +28,6 @@ data/*.db
 *.swp
 *.swo
 
-# Configuração e Segredos
+# Configuração e segredos (.env.example é o modelo versionado)
 .env
 .flaskenv

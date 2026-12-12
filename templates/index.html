@@ -15,7 +15,7 @@
             <div>
                 <p style="font-size: 0.875rem; color: var(--text-muted);">Alerta de Estoque</p>
                 <p style="font-size: 1.5rem; font-weight: 700; color: var(--danger);">
-                    {{ alimentos|selectattr('quantidade', 'lt', 10)|list|length }}
+                    {{ total_criticos }}
                 </p>
             </div>
         </div>
@@ -29,7 +29,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Nome</label>
-                    <input type="text" name="nome" placeholder="Ex: Milho" required>
+                    <input type="text" name="nome" placeholder="Ex: Milho" required maxlength="50">
                 </div>
                 <div class="form-group">
                     <label>Quantidade</label>
@@ -39,10 +39,10 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Tipo de Animal</label>
-                    <input type="text" name="tipo_animal" placeholder="Ex: Aves" required>
+                    <input type="text" name="tipo_animal" placeholder="Ex: Aves" required maxlength="20">
                 </div>
                 <div class="form-group">
-                    <label>Reserva (opcional)</label>
+                    <label>Reserva / estoque mínimo (opcional; padrão 10)</label>
                     <input type="number" name="reserva" placeholder="0" min="0">
                 </div>
             </div>
@@ -56,8 +56,8 @@
         <h3>Itens em Estoque</h3>
         <div style="display: flex; gap: 1rem;">
             <input type="text" id="searchInput" placeholder="Pesquisar..." style="width: 250px;">
-            <a href="{{ url_for('rotas.export') }}"><button class="secondary">Exportar CSV</button></a>
-            <a href="{{ url_for('rotas.generate_document') }}"><button class="secondary">Gerar Pedido</button></a>
+            <a href="{{ url_for('rotas.export') }}" class="btn-edit">Exportar CSV</a>
+            <a href="{{ url_for('rotas.generate_document') }}" class="btn-edit">Pedido de Reposição (só críticos)</a>
         </div>
     </div>
 
@@ -67,7 +67,7 @@
                 <th>Item</th>
                 <th>Animal</th>
                 <th>Qtd.</th>
-                <th>Reserva</th>
+                <th>Estoque mínimo</th>
                 <th>Status</th>
                 <th>Ações</th>
             </tr>
@@ -78,9 +78,9 @@
                 <td style="font-weight: 500;">{{ alimento.nome }}</td>
                 <td>{{ alimento.tipo_animal }}</td>
                 <td>{{ alimento.quantidade }}</td>
-                <td>{{ alimento.reserva or '-' }}</td>
+                <td>{{ alimento.estoque_minimo }}{% if alimento.reserva is none %} (padrão){% endif %}</td>
                 <td>
-                    {% if alimento.quantidade < 10 %}
+                    {% if alimento.critico %}
                     <span class="badge badge-low">Baixo Estoque</span>
                     {% else %}
                     <span class="badge" style="background: #d1fae5; color: #059669;">Normal</span>
@@ -107,9 +107,11 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group" style="flex: 1;">
             <label>Selecione o arquivo CSV</label>
-            <input type="file" name="file" accept=".csv">
+            <input type="file" name="file" accept=".csv,text/csv">
         </div>
         <button type="submit" class="secondary">Fazer Upload</button>
+    </form>
+    <p style="font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.5rem;">Formato: cabeçalho <code>nome,quantidade,tipo_animal,reserva</code> (reserva opcional), UTF-8, máx. 2 MB. Reimportar atualiza itens com o mesmo nome e tipo de animal.</p>
     </form>
 </div>
 

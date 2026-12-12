@@ -1,134 +1,130 @@
-# AgroStock — Sistema de Controle de Estoque e Orcamentos
+# AgroStock — Controle de Estoque e Orçamentos
 
-> Solucao moderna para gestao de insumos agricolas e geracao automatizada de orcamentos e pedidos de compra. Desenvolvido com **Python + Flask**.
+> App Flask de portfólio para controlo de stock de insumos/alimentos
+> agrícolas: dashboard com alerta de stock baixo, CRUD de itens,
+> importação/exportação CSV, orçamento e pedido de reposição em .docx
+> e API JSON. **Sem autenticação — pensado para uso local** (ver Limitações).
 
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB.svg)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-3.0-000000.svg)](https://flask.palletsprojects.com/)
-[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-333333.svg)](https://www.sqlalchemy.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-
----
+[![Flask](https://img.shields.io/badge/Flask-3.1-000000.svg)](https://flask.palletsprojects.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ## Funcionalidades
 
-| Feature | Descricao |
-|---------|-----------|
-| **Dashboard de Estoque** | Visualizacao do estado atual com alertas automaticos para itens baixos |
-| **Gestao de Alimentos** | Cadastro e monitoramento de insumos por tipo de animal |
-| **Geracao de Orcamentos** | Criacao de orcamentos formatados em Word (.docx) |
-| **Pedido de Compra** | Geracao automatica de listas de reposicao baseadas no estoque critico |
-| **Importacao/Exportacao** | Suporte completo para arquivos CSV |
-| **Modo Escuro** | Interface responsiva com Dark Mode |
-| **Editor de Documentos** | Edicao rica de documentos com TinyMCE, exportacao para .docx |
+| Funcionalidade | Descrição |
+|---|---|
+| Dashboard de estoque | Itens e alerta de itens abaixo do estoque mínimo |
+| Gestão de itens | Adicionar, editar e excluir (nome, quantidade, tipo de animal, reserva) |
+| Orçamento .docx | Empresa, produto, quantidade e valor unitário, com total; a pré-visualização mostra exatamente o conteúdo do documento gerado |
+| Pedido de reposição .docx | **Só itens críticos** (quantidade abaixo da reserva/estoque mínimo; padrão 10 quando não definida), com a quantidade a pedir para voltar ao mínimo |
+| CSV | Exportação e importação validadas (ver formato abaixo) |
+| API JSON | `GET /api/alimentos` |
+| Modo escuro | Tema guardado no navegador (`localStorage`) |
 
----
+## Como correr (clone fresco)
 
-## Tecnologias
-
-| Camada | Tecnologia |
-|--------|------------|
-| Backend | Python, Flask, SQLAlchemy, Flask-Migrate, Flask-WTF |
-| Frontend | HTML5, CSS3 (CSS Variables), JavaScript |
-| Documentos | python-docx (geracao de Word) |
-| Editor | TinyMCE (edicao rica) |
-| Seguranca | Flask-WTF CSRF Protection |
-
----
-
-## Instalacao
-
-### Pre-requisitos
-- Python 3.10+
-- pip
-
-### Passo a Passo
+Pré-requisitos: Python 3.10+ e pip. Testado com Python 3.12.
 
 ```bash
-# 1. Clone
 git clone https://github.com/mannowell/AgroStock.git
 cd AgroStock
-
-# 2. Ambiente virtual
 python3 -m venv venv
-source venv/bin/activate  # Linux/Mac
-# venv\Scripts\activate   # Windows
-
-# 3. Dependencias
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-# 4. Executar
 python app.py
 ```
 
-Acesse: `http://127.0.0.1:5000`
+Abrir <http://127.0.0.1:5000>. No primeiro arranque a app cria
+automaticamente a pasta `instance/`, a base SQLite
+`instance/estoque.db` e as tabelas — não é preciso nenhum passo manual
+de migração para começar. (Flask-Migrate continua configurado para
+evoluções futuras do esquema: `flask --app app db ...`.)
 
----
+## Configuração (variáveis de ambiente / `.env`)
 
-## Estrutura do Projeto
+Copie `.env.example` para `.env` se quiser ajustar algo; tudo é opcional
+no uso local e o `.env` é lido no arranque (python-dotenv).
 
-```
-AgroStock/
-├── app.py                 # Ponto de entrada
-├── app_factory.py         # Application Factory + CSRF setup
-├── config.py              # Configuracoes (DB, secret key)
-├── models.py              # Modelos do banco de dados
-├── forms.py               # Formularios WTForms
-├── routes/
-│   ├── __init__.py
-│   └── rotas.py           # Blueprint principal (rotas + API)
-├── templates/             # Jinja2 templates
-│   ├── layout.html        # Layout base (nav, dark mode, TinyMCE)
-│   ├── index.html         # Dashboard de estoque
-│   └── orcamento.html     # Geracao de orcamentos
-├── static/
-│   └── css/
-│       └── style.css      # Estilos globais + dark mode
-├── data/                  # Banco de dados SQLite (local)
-├── requirements.txt       # Dependencias
-└── README.md
-```
+| Variável | Omissão | Notas |
+|---|---|---|
+| `SECRET_KEY` | gerada e guardada em `instance/.secret_key` | Defina a sua fora do uso local: `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `DATABASE_URL` | `sqlite:///instance/estoque.db` | Outro SQLite/PostgreSQL (driver não incluído) |
+| `HOST` / `PORT` | `127.0.0.1` / `5000` | Sem autenticação, não exponha `HOST=0.0.0.0` a redes não confiáveis |
+| `FLASK_DEBUG` | `0` (desligado) | `1` ativa o debugger do Werkzeug — só em desenvolvimento local |
 
----
+## Formato do CSV de importação
 
-## Modelo de Dados
-
-| Tabela | Descricao |
-|--------|-----------|
-| `alimento` | Cadastro de insumos agricolas com nome, quantidade, tipo de animal e reserva |
-
----
+Cabeçalho obrigatório `nome,quantidade,tipo_animal` e coluna opcional
+`reserva` (estoque mínimo), em UTF-8, até 2 MB; separador `,` ou `;`
+(Excel pt-BR). Linhas inválidas são ignoradas e reportadas com o número
+da linha (nome/tipo em falta, quantidade não inteira ou negativa, etc.).
+Reimportar atualiza itens com o mesmo nome + tipo de animal em vez de
+duplicar. A exportação usa o mesmo formato e neutraliza células que
+começariam por `=`, `+`, `-` ou `@` (CSV formula injection).
 
 ## Rotas
 
-| Rota | Metodo | Descricao |
-|------|--------|-----------|
+| Rota | Método | Descrição |
+|---|---|---|
 | `/` | GET | Dashboard de estoque |
-| `/add` | POST | Adicionar item ao estoque |
-| `/export` | GET | Exportar estoque como CSV |
-| `/import` | POST | Importar estoque de arquivo CSV |
-| `/orcamento` | GET/POST | Formulario de geracao de orcamentos |
-| `/gerar_orcamento` | POST | Gerar documento .docx do orcamento |
-| `/generate_document` | GET | Gerar pedido de reposicao em .docx |
-| `/create_document` | POST | Gerar documento editado via TinyMCE |
-| `/api/alimentos` | GET | API JSON com todos os alimentos |
+| `/add` | POST | Adicionar item |
+| `/edit/<id>` | GET/POST | Editar item |
+| `/delete/<id>` | POST | Excluir item |
+| `/export` | GET | Exportar CSV |
+| `/import` | POST | Importar CSV |
+| `/orcamento` | GET/POST | Formulário de orçamento; POST válido gera o .docx |
+| `/gerar_orcamento` | POST | Alias do POST de `/orcamento` (compatibilidade) |
+| `/generate_document` | GET | Pedido de reposição .docx (só itens críticos) |
+| `/api/alimentos` | GET | API JSON com todos os itens |
 
----
+Todos os formulários POST têm proteção CSRF (Flask-WTF).
 
-## Licenca
+## Testes
 
-Distribuido sob licenca **MIT**.
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
----
+Cobrem arranque com base nova, rotas principais/CRUD, orçamento
+(incluindo o conteúdo real do .docx e a exigência de CSRF), reposição
+só de críticos e importação CSV válida/inválida.
+
+## Estrutura
+
+```
+AgroStock/
+├── app.py               # Entrada; host/porta/debug por ambiente
+├── app_factory.py       # create_app(): config, CSRF, criação da base
+├── config.py            # DATABASE_URL / SECRET_KEY / limite de upload
+├── models.py            # Alimento (+ estoque mínimo / crítico / reposição)
+├── forms.py             # Formulários WTForms (orçamento e item)
+├── routes/rotas.py      # Blueprint principal (rotas + API + CSV + .docx)
+├── templates/           # layout, index, edit, orcamento
+├── static/css/style.css
+├── tests/               # pytest
+├── migrations/          # Flask-Migrate/Alembic
+├── requirements.txt     # Dependências fixadas
+├── requirements-dev.txt # + pytest
+├── .env.example
+└── LICENSE              # MIT
+```
+
+## Limitações (honestas)
+
+- **Sem autenticação nem utilizadores**: qualquer pessoa com acesso ao
+  endereço pode ver, alterar, importar e excluir dados, e a API é
+  pública. É uma app local/de portfólio; para uso partilhado seria
+  preciso adicionar login e servir atrás de HTTPS. Por isso o servidor
+  escuta por omissão só em `127.0.0.1`.
+- Quantidades são inteiras e sem unidade (kg, sacos, litros).
+- Um orçamento tem um único produto/linha.
+- SQLite por omissão (adequado a uso local de um utilizador).
+
+## Licença
+
+MIT — ver [LICENSE](LICENSE).
 
 ## Autor
 
-**Wellison Oliveira (Mannowell)**
-
-- [GitHub](https://github.com/mannowell)
-- [LinkedIn](https://linkedin.com/in/wellison-nascimento-79ba6b65/)
-- [Email](mailto:manofama@gmail.com)
-- [Portfolio](https://mannowell.github.io/Portifolio/)
-
----
-
-> **Projeto de portfolio** — Demonstracao de habilidades em Python/Flask, modelagem de dados e automacao de documentos.
+**Wellison Oliveira (Mannowell)** — [GitHub](https://github.com/mannowell)
